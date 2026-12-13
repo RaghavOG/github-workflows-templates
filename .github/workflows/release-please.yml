@@ -33,7 +33,7 @@ jobs:
     name: Release Please
     runs-on: ${{ inputs.runs-on }}
     steps:
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v5
         with:
           release-type: ${{ inputs.config-file == '' && inputs.release-type || '' }}
           config-file: ${{ inputs.config-file }}
