@@ -87,7 +87,7 @@ jobs:
 
       - name: Run CLI test suite (zsh)
         if: ${{ matrix.shell == 'zsh' }}
-        shell: zsh
+        shell: zsh -e {0}
         run: |
           npm test
           smoke="$RUNNER_TEMP/smoke-zsh"
