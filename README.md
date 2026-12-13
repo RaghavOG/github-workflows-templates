@@ -1,5 +1,9 @@
 # GitHub Workflows & CI/CD Templates
 
+[![Validate Templates & Workflows](https://github.com/RaghavOG/github-workflows-templates/actions/workflows/validate-templates.yml/badge.svg)](https://github.com/RaghavOG/github-workflows-templates/actions/workflows/validate-templates.yml)
+[![Test CLI Across Terminals & OS](https://github.com/RaghavOG/github-workflows-templates/actions/workflows/test-cli.yml/badge.svg)](https://github.com/RaghavOG/github-workflows-templates/actions/workflows/test-cli.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Centralized, reusable GitHub Actions workflows, composite actions, starter workflow templates, repository governance packs, and a zero-dependency `npx` initializer — extracted and generalized from [Pulsefy](https://github.com/RaghavOG/Pulsefy).
 
 ---
