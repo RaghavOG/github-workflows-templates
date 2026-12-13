@@ -45,7 +45,7 @@ jobs:
     if: ${{ inputs.run-codeql }}
     runs-on: ${{ inputs.runs-on }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
@@ -63,7 +63,7 @@ jobs:
     if: ${{ inputs.run-trivy }}
     runs-on: ${{ inputs.runs-on }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Run Trivy scan
         uses: RaghavOG/github-workflows-templates/actions/security-scan@v1

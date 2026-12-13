@@ -17,7 +17,7 @@ jobs:
     name: Lint YAML, JSON & GitHub Actions
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Run actionlint on workflows
         uses: reviewdog/action-actionlint@v1.69.0
