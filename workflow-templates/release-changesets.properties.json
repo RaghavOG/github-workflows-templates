@@ -1,0 +1,11 @@
+{
+  "name": "Release with Changesets",
+  "description": "Automate version PRs, changelogs, and GitHub Releases using Changesets.",
+  "iconName": "nodejs",
+  "categories": [
+    "Deployment"
+  ],
+  "filePatterns": [
+    "\\.changeset/config\\.json$"
+  ]
+}

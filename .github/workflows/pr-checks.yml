@@ -1,0 +1,76 @@
+name: Reusable PR Quality Checks
+
+on:
+  workflow_call:
+    inputs:
+      check-pr-title:
+        description: Validate Conventional Commit PR titles
+        required: false
+        type: boolean
+        default: true
+      require-scope:
+        description: Require a scope in Conventional Commit PR titles
+        required: false
+        type: boolean
+        default: false
+      run-labeler:
+        description: Auto-label PRs using .github/labeler.yml
+        required: false
+        type: boolean
+        default: false
+      labeler-config:
+        description: Path to labeler configuration file
+        required: false
+        type: string
+        default: .github/labeler.yml
+      run-dependency-review:
+        description: Run GitHub Dependency Review on PRs
+        required: false
+        type: boolean
+        default: true
+      fail-on-severity:
+        description: Minimum vulnerability severity to fail Dependency Review (low, moderate, high, critical)
+        required: false
+        type: string
+        default: high
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  pr-title:
+    name: Conventional PR Title
+    if: ${{ inputs.check-pr-title && github.event_name == 'pull_request' }}
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          requireScope: ${{ inputs.require-scope }}
+
+  labeler:
+    name: Auto-Label PR
+    if: ${{ inputs.run-labeler && github.event_name == 'pull_request' }}
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: actions/labeler@v5
+        with:
+          configuration-path: ${{ inputs.labeler-config }}
+          sync-labels: true
+
+  dependency-review:
+    name: Dependency Review
+    if: ${{ inputs.run-dependency-review && github.event_name == 'pull_request' }}
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: ${{ inputs.fail-on-severity }}

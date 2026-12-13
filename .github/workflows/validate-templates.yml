@@ -47,3 +47,8 @@ jobs:
             end
             puts "All YAML and JSON files are valid."
           '
+
+      - name: Smoke-test CLI initializer
+        run: |
+          node ./bin/init.mjs --help
+          node ./bin/init.mjs --yes --dry-run

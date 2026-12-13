@@ -1,0 +1,40 @@
+name: Reusable Release Please
+
+on:
+  workflow_call:
+    inputs:
+      release-type:
+        description: Release Please strategy (node, python, go, simple, etc.)
+        required: false
+        type: string
+        default: node
+      config-file:
+        description: Optional release-please-config.json path
+        required: false
+        type: string
+        default: ""
+      manifest-file:
+        description: Optional .release-please-manifest.json path
+        required: false
+        type: string
+        default: ""
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    name: Release Please
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          release-type: ${{ inputs.config-file == '' && inputs.release-type || '' }}
+          config-file: ${{ inputs.config-file }}
+          manifest-file: ${{ inputs.manifest-file }}

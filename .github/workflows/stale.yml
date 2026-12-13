@@ -1,0 +1,48 @@
+name: Reusable Stale Issues & PRs Cleanup
+
+on:
+  workflow_call:
+    inputs:
+      days-before-stale:
+        description: Days of inactivity before marking an issue or PR stale
+        required: false
+        type: number
+        default: 60
+      days-before-close:
+        description: Days after marking stale before closing
+        required: false
+        type: number
+        default: 14
+      exempt-issue-labels:
+        description: Comma-separated issue labels exempt from stale cleanup
+        required: false
+        type: string
+        default: pinned,security,enhancement
+      exempt-pr-labels:
+        description: Comma-separated PR labels exempt from stale cleanup
+        required: false
+        type: string
+        default: pinned,security,dependencies
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    name: Mark & Close Stale Items
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: actions/stale@v9
+        with:
+          days-before-stale: ${{ inputs.days-before-stale }}
+          days-before-close: ${{ inputs.days-before-close }}
+          exempt-issue-labels: ${{ inputs.exempt-issue-labels }}
+          exempt-pr-labels: ${{ inputs.exempt-pr-labels }}
+          stale-issue-message: "This issue has been automatically marked as stale because it has not had recent activity. It will be closed if no further activity occurs."
+          stale-pr-message: "This pull request has been automatically marked as stale because it has not had recent activity. It will be closed if no further activity occurs."

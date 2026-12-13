@@ -1,0 +1,136 @@
+name: Reusable Python CI
+
+on:
+  workflow_call:
+    inputs:
+      python-versions:
+        description: JSON array of Python versions to test
+        required: false
+        type: string
+        default: '["3.12"]'
+      package-manager:
+        description: Dependency installer (uv or pip)
+        required: false
+        type: string
+        default: uv
+      working-directory:
+        description: Working directory
+        required: false
+        type: string
+        default: "."
+      install-command:
+        description: Custom dependency install command (leave empty for default)
+        required: false
+        type: string
+        default: ""
+      lint-command:
+        description: Lint command (empty to skip)
+        required: false
+        type: string
+        default: ruff check .
+      typecheck-command:
+        description: Typecheck command (empty to skip)
+        required: false
+        type: string
+        default: ""
+      test-command:
+        description: Test command (empty to skip)
+        required: false
+        type: string
+        default: pytest
+      timeout-minutes:
+        description: Job timeout in minutes
+        required: false
+        type: number
+        default: 15
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ${{ fromJson(inputs.python-versions) }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        if: ${{ inputs.package-manager == 'uv' }}
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: ${{ inputs.package-manager == 'pip' && 'pip' || '' }}
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.install-command }}" ]; then
+            ${{ inputs.install-command }}
+          elif [ "${{ inputs.package-manager }}" = "uv" ]; then
+            if [ -f "uv.lock" ]; then
+              uv sync --frozen --all-extras --dev
+            elif [ -f "pyproject.toml" ]; then
+              uv pip install --system -e ".[dev]" || uv pip install --system -e .
+            elif [ -f "requirements.txt" ]; then
+              uv pip install --system -r requirements.txt
+            fi
+          elif [ "${{ inputs.package-manager }}" = "pip" ]; then
+            python -m pip install --upgrade pip
+            if [ -f "requirements.txt" ]; then
+              pip install -r requirements.txt
+            elif [ -f "pyproject.toml" ]; then
+              pip install -e .
+            fi
+          else
+            echo "Unsupported package-manager: ${{ inputs.package-manager }}"
+            exit 1
+          fi
+
+      - name: Lint
+        if: ${{ inputs.lint-command != '' }}
+        shell: bash
+        run: |
+          if [ "${{ inputs.package-manager }}" = "uv" ] && [ -f "uv.lock" ]; then
+            uv run ${{ inputs.lint-command }}
+          else
+            ${{ inputs.lint-command }}
+          fi
+
+      - name: Typecheck
+        if: ${{ inputs.typecheck-command != '' }}
+        shell: bash
+        run: |
+          if [ "${{ inputs.package-manager }}" = "uv" ] && [ -f "uv.lock" ]; then
+            uv run ${{ inputs.typecheck-command }}
+          else
+            ${{ inputs.typecheck-command }}
+          fi
+
+      - name: Run tests
+        if: ${{ inputs.test-command != '' }}
+        shell: bash
+        run: |
+          if [ "${{ inputs.package-manager }}" = "uv" ] && [ -f "uv.lock" ]; then
+            uv run ${{ inputs.test-command }}
+          else
+            ${{ inputs.test-command }}
+          fi

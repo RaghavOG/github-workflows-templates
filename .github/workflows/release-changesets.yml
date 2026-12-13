@@ -1,0 +1,73 @@
+name: Reusable Release (Changesets)
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: Node.js version
+        required: false
+        type: string
+        default: "22"
+      version-command:
+        description: Command to bump versions (e.g. pnpm version)
+        required: false
+        type: string
+        default: pnpm version
+      publish-command:
+        description: Optional publish command (e.g. pnpm release). Leave empty for PR/tag release only.
+        required: false
+        type: string
+        default: ""
+      create-github-releases:
+        description: Create GitHub Releases for versioned packages
+        required: false
+        type: boolean
+        default: true
+      commit-message:
+        description: Commit message for the Version Packages PR
+        required: false
+        type: string
+        default: "chore(release): version packages"
+      pr-title:
+        description: Title for the Version Packages PR
+        required: false
+        type: string
+        default: "chore(release): version packages"
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+    secrets:
+      NPM_TOKEN:
+        description: Optional npm token when publish-command publishes to npm
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release:
+    name: Changesets Release
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js & pnpm
+        uses: RaghavOG/github-workflows-templates/actions/setup-pnpm-node@v1
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache-turbo: "false"
+
+      - name: Create Release Pull Request or Publish
+        uses: changesets/action@v1
+        with:
+          version: ${{ inputs.version-command }}
+          publish: ${{ inputs.publish-command }}
+          commit: ${{ inputs.commit-message }}
+          title: ${{ inputs.pr-title }}
+          createGithubReleases: ${{ inputs.create-github-releases }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

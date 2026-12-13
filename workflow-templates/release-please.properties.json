@@ -1,0 +1,8 @@
+{
+  "name": "Release Please",
+  "description": "Automated semantic versioning, CHANGELOG generation, and GitHub Releases from Conventional Commits.",
+  "iconName": "octicon tag",
+  "categories": [
+    "Deployment"
+  ]
+}

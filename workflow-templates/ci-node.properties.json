@@ -1,0 +1,12 @@
+{
+  "name": "Node.js CI (npm / pnpm / yarn / bun)",
+  "description": "General Node.js CI supporting npm, pnpm, yarn, or bun with audit, lint, typecheck, build, and tests.",
+  "iconName": "nodejs",
+  "categories": [
+    "JavaScript",
+    "TypeScript"
+  ],
+  "filePatterns": [
+    "package.json$"
+  ]
+}

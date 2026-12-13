@@ -1,0 +1,12 @@
+{
+  "name": "Java CI (Maven / Gradle)",
+  "description": "Java CI with Temurin JDK, dependency caching, and Maven/Gradle verification.",
+  "iconName": "java",
+  "categories": [
+    "Java"
+  ],
+  "filePatterns": [
+    "pom.xml$",
+    "build.gradle"
+  ]
+}

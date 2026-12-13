@@ -1,0 +1,11 @@
+{
+  "name": "Playwright E2E Tests",
+  "description": "Install Playwright browsers, run end-to-end tests, and upload Playwright reports.",
+  "iconName": "nodejs",
+  "categories": [
+    "Testing"
+  ],
+  "filePatterns": [
+    "playwright\\.config\\."
+  ]
+}

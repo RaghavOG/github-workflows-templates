@@ -1,0 +1,80 @@
+name: Reusable Go CI
+
+on:
+  workflow_call:
+    inputs:
+      go-version:
+        description: Go version or path to go.mod
+        required: false
+        type: string
+        default: "1.23"
+      working-directory:
+        description: Working directory containing go.mod
+        required: false
+        type: string
+        default: "."
+      run-golangci-lint:
+        description: Run golangci-lint
+        required: false
+        type: boolean
+        default: true
+      test-command:
+        description: Go test command
+        required: false
+        type: string
+        default: go test -race ./...
+      build-command:
+        description: Go build command
+        required: false
+        type: string
+        default: go build ./...
+      timeout-minutes:
+        description: Job timeout in minutes
+        required: false
+        type: number
+        default: 15
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Go CI
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ inputs.go-version }}
+          cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+
+      - name: Verify tidy modules & vet
+        run: |
+          go vet ./...
+
+      - name: Run golangci-lint
+        if: ${{ inputs.run-golangci-lint }}
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: latest
+          working-directory: ${{ inputs.working-directory }}
+
+      - name: Build
+        if: ${{ inputs.build-command != '' }}
+        run: ${{ inputs.build-command }}
+
+      - name: Test
+        if: ${{ inputs.test-command != '' }}
+        run: ${{ inputs.test-command }}

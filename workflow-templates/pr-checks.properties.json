@@ -1,0 +1,8 @@
+{
+  "name": "PR Quality Checks",
+  "description": "Validate Conventional Commit PR titles, auto-label PRs by path, and run Dependency Review.",
+  "iconName": "octicon git-pull-request",
+  "categories": [
+    "Automation"
+  ]
+}

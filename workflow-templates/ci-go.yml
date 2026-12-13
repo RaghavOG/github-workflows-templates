@@ -1,0 +1,21 @@
+name: CI (Go)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: RaghavOG/github-workflows-templates/.github/workflows/ci-go.yml@v1
+    with:
+      go-version: "1.23"
+      run-golangci-lint: true
+      test-command: go test -race ./...

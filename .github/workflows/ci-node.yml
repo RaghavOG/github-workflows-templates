@@ -1,0 +1,152 @@
+name: Reusable Node.js CI (npm / pnpm / yarn / bun)
+
+on:
+  workflow_call:
+    inputs:
+      package-manager:
+        description: Package manager (npm, pnpm, yarn, or bun)
+        required: false
+        type: string
+        default: npm
+      node-version:
+        description: Node.js version (used for npm/pnpm/yarn)
+        required: false
+        type: string
+        default: "22"
+      bun-version:
+        description: Bun version (used when package-manager is bun)
+        required: false
+        type: string
+        default: latest
+      working-directory:
+        description: Working directory containing package.json
+        required: false
+        type: string
+        default: "."
+      install-command:
+        description: Custom install command (leave empty for package-manager default)
+        required: false
+        type: string
+        default: ""
+      lint-command:
+        description: Lint command (empty to skip)
+        required: false
+        type: string
+        default: ""
+      typecheck-command:
+        description: Typecheck command (empty to skip)
+        required: false
+        type: string
+        default: ""
+      build-command:
+        description: Build command (empty to skip)
+        required: false
+        type: string
+        default: ""
+      test-command:
+        description: Test command (empty to skip)
+        required: false
+        type: string
+        default: ""
+      run-audit:
+        description: Run dependency vulnerability audit (npm/pnpm)
+        required: false
+        type: boolean
+        default: true
+      audit-level:
+        description: Audit severity level (low, moderate, high, critical)
+        required: false
+        type: string
+        default: high
+      fail-on-audit:
+        description: Fail job if audit reports vulnerabilities
+        required: false
+        type: boolean
+        default: false
+      timeout-minutes:
+        description: Job timeout in minutes
+        required: false
+        type: number
+        default: 15
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Node.js CI (${{ inputs.package-manager }})
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        if: ${{ inputs.package-manager == 'pnpm' }}
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Set up Bun
+        if: ${{ inputs.package-manager == 'bun' }}
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ inputs.bun-version }}
+
+      - name: Set up Node.js
+        if: ${{ inputs.package-manager != 'bun' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: ${{ inputs.package-manager }}
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.install-command }}" ]; then
+            ${{ inputs.install-command }}
+          else
+            case "${{ inputs.package-manager }}" in
+              npm) npm ci ;;
+              pnpm) pnpm install --frozen-lockfile ;;
+              yarn) yarn install --frozen-lockfile ;;
+              bun) bun install --frozen-lockfile ;;
+              *)
+                echo "Unsupported package-manager: ${{ inputs.package-manager }}"
+                exit 1
+                ;;
+            esac
+          fi
+
+      - name: Security audit
+        if: ${{ inputs.run-audit && (inputs.package-manager == 'npm' || inputs.package-manager == 'pnpm') }}
+        uses: RaghavOG/github-workflows-templates/actions/security-scan@v1
+        with:
+          package-manager: ${{ inputs.package-manager }}
+          audit-level: ${{ inputs.audit-level }}
+          fail-on-audit: ${{ inputs.fail-on-audit }}
+          working-directory: ${{ inputs.working-directory }}
+
+      - name: Lint
+        if: ${{ inputs.lint-command != '' }}
+        run: ${{ inputs.lint-command }}
+
+      - name: Typecheck
+        if: ${{ inputs.typecheck-command != '' }}
+        run: ${{ inputs.typecheck-command }}
+
+      - name: Build
+        if: ${{ inputs.build-command != '' }}
+        run: ${{ inputs.build-command }}
+
+      - name: Test
+        if: ${{ inputs.test-command != '' }}
+        run: ${{ inputs.test-command }}

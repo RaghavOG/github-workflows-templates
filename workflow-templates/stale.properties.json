@@ -1,0 +1,8 @@
+{
+  "name": "Stale Issues & PRs Cleanup",
+  "description": "Automatically mark and close inactive issues and pull requests.",
+  "iconName": "octicon clock",
+  "categories": [
+    "Automation"
+  ]
+}

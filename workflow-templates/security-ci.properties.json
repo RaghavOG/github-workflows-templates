@@ -1,0 +1,8 @@
+{
+  "name": "Security & CodeQL Scan",
+  "description": "Run CodeQL SAST analysis and Trivy filesystem vulnerability & secret scanning.",
+  "iconName": "octicon shield-check",
+  "categories": [
+    "Security"
+  ]
+}

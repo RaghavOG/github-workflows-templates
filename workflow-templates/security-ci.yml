@@ -1,0 +1,24 @@
+name: Security & CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+jobs:
+  security:
+    uses: RaghavOG/github-workflows-templates/.github/workflows/security-ci.yml@v1
+    with:
+      run-codeql: true
+      codeql-languages: javascript-typescript
+      run-trivy: true
+      trivy-severity: CRITICAL,HIGH
+      trivy-exit-code: "0"

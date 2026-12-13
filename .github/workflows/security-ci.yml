@@ -1,0 +1,76 @@
+name: Reusable Security & CodeQL Scan
+
+on:
+  workflow_call:
+    inputs:
+      run-codeql:
+        description: Run GitHub CodeQL SAST analysis
+        required: false
+        type: boolean
+        default: true
+      codeql-languages:
+        description: Comma-separated CodeQL languages (e.g. javascript-typescript, python, go, java-kotlin)
+        required: false
+        type: string
+        default: javascript-typescript
+      run-trivy:
+        description: Run Trivy filesystem vulnerability & secret scan
+        required: false
+        type: boolean
+        default: true
+      trivy-severity:
+        description: Comma-separated Trivy severities
+        required: false
+        type: string
+        default: CRITICAL,HIGH
+      trivy-exit-code:
+        description: Exit code when Trivy finds issues (0 to warn, 1 to fail)
+        required: false
+        type: string
+        default: "0"
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+jobs:
+  codeql:
+    name: CodeQL (${{ inputs.codeql-languages }})
+    if: ${{ inputs.run-codeql }}
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ inputs.codeql-languages }}
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+
+  trivy:
+    name: Trivy Filesystem & Secret Scan
+    if: ${{ inputs.run-trivy }}
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Trivy scan
+        uses: RaghavOG/github-workflows-templates/actions/security-scan@v1
+        with:
+          package-manager: none
+          run-trivy: "true"
+          trivy-scan-type: fs
+          trivy-target: "."
+          trivy-severity: ${{ inputs.trivy-severity }}
+          trivy-exit-code: ${{ inputs.trivy-exit-code }}

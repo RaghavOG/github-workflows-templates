@@ -1,0 +1,80 @@
+name: Reusable Java CI (Maven / Gradle)
+
+on:
+  workflow_call:
+    inputs:
+      java-version:
+        description: JDK version
+        required: false
+        type: string
+        default: "21"
+      distribution:
+        description: JDK distribution
+        required: false
+        type: string
+        default: temurin
+      build-tool:
+        description: Build tool (maven or gradle)
+        required: false
+        type: string
+        default: maven
+      working-directory:
+        description: Working directory
+        required: false
+        type: string
+        default: "."
+      build-command:
+        description: Custom build/test command (leave empty for default)
+        required: false
+        type: string
+        default: ""
+      timeout-minutes:
+        description: Job timeout in minutes
+        required: false
+        type: number
+        default: 20
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Java ${{ inputs.java-version }} (${{ inputs.build-tool }})
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ inputs.java-version }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ inputs.java-version }}
+          distribution: ${{ inputs.distribution }}
+          cache: ${{ inputs.build-tool }}
+
+      - name: Run build & tests
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.build-command }}" ]; then
+            ${{ inputs.build-command }}
+          elif [ "${{ inputs.build-tool }}" = "maven" ]; then
+            if [ -x "./mvnw" ]; then
+              ./mvnw -B verify
+            else
+              mvn -B verify
+            fi
+          elif [ "${{ inputs.build-tool }}" = "gradle" ]; then
+            ./gradlew check
+          else
+            echo "Unsupported build-tool: ${{ inputs.build-tool }}"
+            exit 1
+          fi

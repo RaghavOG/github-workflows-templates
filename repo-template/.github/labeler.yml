@@ -1,0 +1,24 @@
+# Path-based PR auto-labeling rules for actions/labeler@v5
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.md"
+          - "apps/docs/**"
+          - "docs/**"
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "**/Dockerfile*"
+          - "docker-compose*.yml"
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/package.json"
+          - "pnpm-lock.yaml"
+          - "package-lock.json"
+          - "yarn.lock"
+          - "pyproject.toml"
+          - "go.mod"

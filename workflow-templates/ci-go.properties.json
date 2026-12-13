@@ -1,0 +1,11 @@
+{
+  "name": "Go CI",
+  "description": "Go CI with go vet, golangci-lint, build, and race-detector tests.",
+  "iconName": "go",
+  "categories": [
+    "Go"
+  ],
+  "filePatterns": [
+    "go.mod$"
+  ]
+}

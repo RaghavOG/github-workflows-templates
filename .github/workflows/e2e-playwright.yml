@@ -1,0 +1,111 @@
+name: Reusable Playwright E2E Tests
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: Node.js version
+        required: false
+        type: string
+        default: "22"
+      package-manager:
+        description: Package manager (pnpm or npm)
+        required: false
+        type: string
+        default: pnpm
+      working-directory:
+        description: Working directory
+        required: false
+        type: string
+        default: "."
+      prebuild-command:
+        description: Optional prebuild/codegen command before E2E tests
+        required: false
+        type: string
+        default: ""
+      e2e-command:
+        description: Playwright test command
+        required: false
+        type: string
+        default: pnpm test:e2e
+      report-path:
+        description: Playwright report output path to upload on failure
+        required: false
+        type: string
+        default: playwright-report/
+      retention-days:
+        description: Artifact retention days
+        required: false
+        type: number
+        default: 14
+      timeout-minutes:
+        description: Job timeout in minutes
+        required: false
+        type: number
+        default: 30
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Playwright E2E
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        if: ${{ inputs.package-manager == 'pnpm' }}
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: ${{ inputs.package-manager }}
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          if [ "${{ inputs.package-manager }}" = "pnpm" ]; then
+            pnpm install --frozen-lockfile
+          else
+            npm ci
+          fi
+
+      - name: Install Playwright browsers
+        shell: bash
+        run: |
+          if [ "${{ inputs.package-manager }}" = "pnpm" ]; then
+            pnpm exec playwright install --with-deps
+          else
+            npx playwright install --with-deps
+          fi
+
+      - name: Run prebuild command
+        if: ${{ inputs.prebuild-command != '' }}
+        run: ${{ inputs.prebuild-command }}
+
+      - name: Run Playwright tests
+        run: ${{ inputs.e2e-command }}
+
+      - name: Upload Playwright report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: ${{ inputs.report-path }}
+          if-no-files-found: ignore
+          retention-days: ${{ inputs.retention-days }}

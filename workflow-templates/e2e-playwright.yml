@@ -1,0 +1,17 @@
+name: E2E Tests (Playwright)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: RaghavOG/github-workflows-templates/.github/workflows/e2e-playwright.yml@v1
+    with:
+      package-manager: pnpm
+      node-version: "22"
+      e2e-command: pnpm test:e2e

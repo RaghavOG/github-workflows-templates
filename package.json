@@ -1,0 +1,31 @@
+{
+  "name": "@raghavog/gh-templates",
+  "version": "1.1.0",
+  "description": "Interactive CLI to scaffold GitHub Actions caller workflows and repository governance files from RaghavOG/github-workflows-templates",
+  "type": "module",
+  "bin": {
+    "gh-templates": "./bin/init.mjs"
+  },
+  "files": [
+    "bin/",
+    "repo-template/",
+    "workflow-templates/",
+    "README.md"
+  ],
+  "keywords": [
+    "github-actions",
+    "ci-cd",
+    "workflow-templates",
+    "reusable-workflows",
+    "cli"
+  ],
+  "author": "Raghav Singla",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RaghavOG/github-workflows-templates"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

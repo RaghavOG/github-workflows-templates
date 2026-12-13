@@ -1,0 +1,12 @@
+{
+  "name": "Python CI (uv / pip)",
+  "description": "Python CI with uv or pip dependency caching, Ruff linting, typecheck, and pytest matrix.",
+  "iconName": "python",
+  "categories": [
+    "Python"
+  ],
+  "filePatterns": [
+    "pyproject.toml$",
+    "requirements.txt$"
+  ]
+}

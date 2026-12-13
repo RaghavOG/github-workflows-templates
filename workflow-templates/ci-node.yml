@@ -1,0 +1,23 @@
+name: CI (Node.js)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: RaghavOG/github-workflows-templates/.github/workflows/ci-node.yml@v1
+    with:
+      package-manager: npm
+      node-version: "22"
+      lint-command: npm run lint
+      build-command: npm run build
+      test-command: npm test
