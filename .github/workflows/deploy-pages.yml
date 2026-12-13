@@ -58,7 +58,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Node.js & pnpm
-        uses: RaghavOG/github-workflows-templates/actions/setup-pnpm-node@main
+        uses: RaghavOG/github-workflows-templates/actions/setup-pnpm-node@v1
         with:
           node-version: ${{ inputs.node-version }}
           working-directory: ${{ inputs.working-directory }}

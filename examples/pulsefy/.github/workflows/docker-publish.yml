@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build-and-push:
-    uses: RaghavOG/github-workflows-templates/.github/workflows/docker-publish.yml@main
+    uses: RaghavOG/github-workflows-templates/.github/workflows/docker-publish.yml@v1
     with:
       services: '["api","worker","web","status"]'
       image-prefix: pulsefy

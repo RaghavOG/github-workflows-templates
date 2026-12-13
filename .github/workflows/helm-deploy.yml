@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Deploy Helm chart
-        uses: RaghavOG/github-workflows-templates/actions/helm-deploy@main
+        uses: RaghavOG/github-workflows-templates/actions/helm-deploy@v1
         with:
           release-name: ${{ inputs.release-name }}
           chart: ${{ inputs.chart }}
@@ -77,7 +77,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Deploy Helm chart
-        uses: RaghavOG/github-workflows-templates/actions/helm-deploy@main
+        uses: RaghavOG/github-workflows-templates/actions/helm-deploy@v1
         with:
           release-name: ${{ inputs.release-name }}
           chart: ${{ inputs.chart }}

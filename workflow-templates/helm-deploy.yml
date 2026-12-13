@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   deploy:
-    uses: RaghavOG/github-workflows-templates/.github/workflows/helm-deploy.yml@main
+    uses: RaghavOG/github-workflows-templates/.github/workflows/helm-deploy.yml@v1
     with:
       release-name: my-service
       chart: ./charts/my-service

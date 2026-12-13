@@ -137,7 +137,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Run Node & Turborepo CI pipeline
-        uses: RaghavOG/github-workflows-templates/actions/node-turbo-pipeline@main
+        uses: RaghavOG/github-workflows-templates/actions/node-turbo-pipeline@v1
         with:
           node-version: ${{ inputs.node-version }}
           working-directory: ${{ inputs.working-directory }}
@@ -193,7 +193,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Run Node & Turborepo CI pipeline
-        uses: RaghavOG/github-workflows-templates/actions/node-turbo-pipeline@main
+        uses: RaghavOG/github-workflows-templates/actions/node-turbo-pipeline@v1
         with:
           node-version: ${{ inputs.node-version }}
           working-directory: ${{ inputs.working-directory }}

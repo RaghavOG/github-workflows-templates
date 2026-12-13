@@ -13,6 +13,6 @@ permissions:
 
 jobs:
   sync:
-    uses: RaghavOG/github-workflows-templates/.github/workflows/sync-labels.yml@main
+    uses: RaghavOG/github-workflows-templates/.github/workflows/sync-labels.yml@v1
     with:
       yaml-file: .github/labels.yml

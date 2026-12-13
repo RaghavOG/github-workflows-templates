@@ -8,8 +8,8 @@ Centralized, reusable GitHub Actions workflows, composite actions, starter workf
 
 | Layer | Location | Purpose | How Repositories Consume It |
 | --- | --- | --- | --- |
-| **Reusable Workflows** | [`.github/workflows/`](.github/workflows/) | Centralized end-to-end CI/CD pipelines (`on: workflow_call`) | `jobs.<id>.uses: RaghavOG/github-workflows-templates/.github/workflows/<file>.yml@main` |
-| **Composite Actions** | [`actions/`](actions/) | Shared building blocks (`using: composite`) used inside workflows | `steps[].uses: RaghavOG/github-workflows-templates/actions/<name>@main` |
+| **Reusable Workflows** | [`.github/workflows/`](.github/workflows/) | Centralized end-to-end CI/CD pipelines (`on: workflow_call`) | `jobs.<id>.uses: RaghavOG/github-workflows-templates/.github/workflows/<file>.yml@v1` |
+| **Composite Actions** | [`actions/`](actions/) | Shared building blocks (`using: composite`) used inside workflows | `steps[].uses: RaghavOG/github-workflows-templates/actions/<name>@v1` |
 | **Workflow Templates** | [`workflow-templates/`](workflow-templates/) | Thin caller starter workflows + GitHub `.properties.json` metadata | Copy into `.github/workflows/` or host in `<ORG>/.github/workflow-templates/` |
 | **Repository Templates** | [`repo-template/`](repo-template/) | Standardized `.github/` governance pack (issues, PRs, CODEOWNERS, Dependabot, labels, release notes) | Copy into new repos or expose via a GitHub Template Repository |
 | **Pulsefy Examples** | [`examples/pulsefy/`](examples/pulsefy/) | Reference conversion of Pulsefy's workflows into thin template callers | Reference migration |
@@ -35,7 +35,7 @@ permissions:
 
 jobs:
   ci:
-    uses: RaghavOG/github-workflows-templates/.github/workflows/ci-node-turbo.yml@main
+    uses: RaghavOG/github-workflows-templates/.github/workflows/ci-node-turbo.yml@v1
     with:
       node-version: "22"
       with-services: true
@@ -71,7 +71,7 @@ permissions:
 
 jobs:
   publish:
-    uses: RaghavOG/github-workflows-templates/.github/workflows/docker-publish.yml@main
+    uses: RaghavOG/github-workflows-templates/.github/workflows/docker-publish.yml@v1
     with:
       services: '["api","worker","web","status"]'
       image-prefix: pulsefy
@@ -88,7 +88,7 @@ Builds a static export (e.g. Next.js docs) and deploys it to GitHub Pages.
 ```yaml
 jobs:
   pages:
-    uses: RaghavOG/github-workflows-templates/.github/workflows/deploy-pages.yml@main
+    uses: RaghavOG/github-workflows-templates/.github/workflows/deploy-pages.yml@v1
     with:
       prebuild-command: pnpm db:generate
       build-command: pnpm --filter docs build
@@ -119,10 +119,10 @@ Example usage inside any workflow step:
 ```yaml
 steps:
   - uses: actions/checkout@v4
-  - uses: RaghavOG/github-workflows-templates/actions/setup-pnpm-node@main
+  - uses: RaghavOG/github-workflows-templates/actions/setup-pnpm-node@v1
     with:
       node-version: "22"
-  - uses: RaghavOG/github-workflows-templates/actions/security-scan@main
+  - uses: RaghavOG/github-workflows-templates/actions/security-scan@v1
     with:
       package-manager: pnpm
       audit-level: high
@@ -159,14 +159,16 @@ To turn this into a one-click **Template Repository** on GitHub:
 
 ---
 
-## Publishing & Versioning Checklist
+## Versioning & Releases
 
-1. **Push this repository** to `https://github.com/RaghavOG/github-workflows-templates` (public, or if private: **Settings -> Actions -> General -> Access** -> enable access from other repositories).
-2. **Pin versions with Git tags** so downstream repos don't break on `main` changes:
-   ```bash
-   git tag -a v1.0.0 -m "Release v1.0.0"
-   git tag -f v1
-   git push origin main v1.0.0 v1 --force
-   ```
-   Then callers can pin `@v1` instead of `@main`!
-   *(Note: internal cross-references inside `.github/workflows/*.yml` and `actions/node-turbo-pipeline/action.yml` currently point to `@main`; update them to `@v1` or the release tag before tagging `v1`.)*
+All reusable workflows, composite actions, and starter templates are versioned on **`v1`** (`v1.0.0` + moving major tag `v1`).
+
+- Downstream repositories should pin `@v1` (stable major version) or `@v1.0.0` (exact release) rather than `@main`.
+- When releasing non-breaking improvements, create a new patch/minor tag and move the floating `v1` tag:
+  ```bash
+  git tag -a v1.1.0 -m "Release v1.1.0"
+  git tag -f v1
+  git push origin main v1.1.0 v1 --force
+  ```
+- For breaking changes, bump to `v2` (`v2.0.0` + `v2`) and update internal `@v1` references in `.github/workflows/*.yml` and `actions/node-turbo-pipeline/action.yml` to `@v2`.
+- If the repository is ever made **Private**, enable cross-repo access in **Settings → Actions → General → Access**.

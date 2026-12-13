@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   pages:
-    uses: RaghavOG/github-workflows-templates/.github/workflows/deploy-pages.yml@main
+    uses: RaghavOG/github-workflows-templates/.github/workflows/deploy-pages.yml@v1
     with:
       node-version: "22"
       build-command: pnpm --filter docs build

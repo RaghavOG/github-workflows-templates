@@ -63,7 +63,7 @@ runs:
   using: composite
   steps:
     - name: Setup Node.js, pnpm & Turborepo
-      uses: RaghavOG/github-workflows-templates/actions/setup-pnpm-node@main
+      uses: RaghavOG/github-workflows-templates/actions/setup-pnpm-node@v1
       with:
         node-version: ${{ inputs.node-version }}
         working-directory: ${{ inputs.working-directory }}
@@ -77,7 +77,7 @@ runs:
 
     - name: Security audit
       if: inputs.run-audit == 'true'
-      uses: RaghavOG/github-workflows-templates/actions/security-scan@main
+      uses: RaghavOG/github-workflows-templates/actions/security-scan@v1
       with:
         package-manager: pnpm
         audit-level: ${{ inputs.audit-level }}
