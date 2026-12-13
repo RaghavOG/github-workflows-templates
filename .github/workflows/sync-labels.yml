@@ -33,7 +33,7 @@ jobs:
     name: Sync Labels
     runs-on: ${{ inputs.runs-on }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Sync repository labels
         uses: crazy-max/ghaction-github-labeler@v5

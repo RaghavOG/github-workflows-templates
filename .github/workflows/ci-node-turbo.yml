@@ -134,7 +134,7 @@ jobs:
     runs-on: ${{ inputs.runs-on }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Run Node & Turborepo CI pipeline
         uses: RaghavOG/github-workflows-templates/actions/node-turbo-pipeline@v1
@@ -190,7 +190,7 @@ jobs:
       REDIS_URL: ${{ inputs.redis-url }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Run Node & Turborepo CI pipeline
         uses: RaghavOG/github-workflows-templates/actions/node-turbo-pipeline@v1
