@@ -1,0 +1,11 @@
+{
+  "name": "Sync Repository Labels",
+  "description": "Synchronize GitHub issue and PR labels declaratively from .github/labels.yml.",
+  "iconName": "octicon tag",
+  "categories": [
+    "Automation"
+  ],
+  "filePatterns": [
+    "\\.github/labels\\.yml$"
+  ]
+}

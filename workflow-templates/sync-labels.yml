@@ -1,0 +1,18 @@
+name: Sync Labels
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/labels.yml"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sync:
+    uses: RaghavOG/github-workflows-templates/.github/workflows/sync-labels.yml@main
+    with:
+      yaml-file: .github/labels.yml

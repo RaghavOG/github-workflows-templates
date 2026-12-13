@@ -1,0 +1,76 @@
+name: Security & Dependency Scan
+description: Runs package manager vulnerability audits and optional Trivy filesystem or container image scans.
+
+inputs:
+  package-manager:
+    description: Package manager to audit (pnpm, npm, or none)
+    required: false
+    default: pnpm
+  audit-level:
+    description: Minimum vulnerability severity to report (low, moderate, high, critical)
+    required: false
+    default: high
+  fail-on-audit:
+    description: Whether dependency audit failures should fail the step
+    required: false
+    default: "false"
+  working-directory:
+    description: Directory to run package manager audit in
+    required: false
+    default: "."
+  run-trivy:
+    description: Whether to run Trivy vulnerability scan
+    required: false
+    default: "false"
+  trivy-scan-type:
+    description: Trivy scan type (fs or image)
+    required: false
+    default: fs
+  trivy-target:
+    description: Target path or image reference for Trivy
+    required: false
+    default: "."
+  trivy-severity:
+    description: Comma-separated Trivy severities
+    required: false
+    default: CRITICAL,HIGH
+  trivy-exit-code:
+    description: Exit code when Trivy finds vulnerabilities (0 to warn, 1 to fail)
+    required: false
+    default: "0"
+
+runs:
+  using: composite
+  steps:
+    - name: Audit dependencies (${{ inputs.package-manager }})
+      if: inputs.package-manager != 'none'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        set +e
+        if [ "${{ inputs.package-manager }}" = "pnpm" ]; then
+          pnpm audit --audit-level "${{ inputs.audit-level }}"
+          status=$?
+        elif [ "${{ inputs.package-manager }}" = "npm" ]; then
+          npm audit --audit-level="${{ inputs.audit-level }}"
+          status=$?
+        else
+          echo "Unsupported package-manager: ${{ inputs.package-manager }}"
+          exit 1
+        fi
+        if [ "$status" -ne 0 ] && [ "${{ inputs.fail-on-audit }}" = "true" ]; then
+          exit "$status"
+        fi
+        exit 0
+
+    - name: Run Trivy vulnerability scan
+      if: inputs.run-trivy == 'true'
+      uses: aquasecurity/trivy-action@0.28.0
+      with:
+        scan-type: ${{ inputs.trivy-scan-type }}
+        scan-ref: ${{ inputs.trivy-scan-type != 'image' && inputs.trivy-target || '' }}
+        image-ref: ${{ inputs.trivy-scan-type == 'image' && inputs.trivy-target || '' }}
+        format: table
+        exit-code: ${{ inputs.trivy-exit-code }}
+        ignore-unfixed: true
+        severity: ${{ inputs.trivy-severity }}

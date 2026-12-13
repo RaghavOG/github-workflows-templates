@@ -1,0 +1,49 @@
+name: Validate Templates & Workflows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Lint YAML, JSON & GitHub Actions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run actionlint on workflows
+        uses: reviewdog/action-actionlint@v1.69.0
+
+      - name: Validate composite actions & JSON metadata
+        shell: bash
+        run: |
+          ruby -ryaml -rjson -e '
+            errors = []
+            Dir.glob("**/*.{yml,yaml}").sort.each do |path|
+              begin
+                YAML.safe_load_file(path, permitted_classes: [], aliases: true)
+              rescue => e
+                errors << "YAML parse error in #{path}: #{e.message}"
+              end
+            end
+            Dir.glob("**/*.json").sort.each do |path|
+              begin
+                JSON.parse(File.read(path, encoding: "UTF-8"))
+              rescue => e
+                errors << "JSON parse error in #{path}: #{e.message}"
+              end
+            end
+            unless errors.empty?
+              warn errors.join("\n")
+              exit 1
+            end
+            puts "All YAML and JSON files are valid."
+          '

@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: RaghavOG/github-workflows-templates/.github/workflows/ci-node-turbo.yml@main
+    with:
+      node-version: "22"
+      with-services: false
+      build-command: pnpm turbo build
+      lint-command: pnpm turbo lint
+      typecheck-command: pnpm turbo check-types
+      test-command: pnpm test

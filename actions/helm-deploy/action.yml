@@ -1,0 +1,83 @@
+name: Helm Deploy
+description: Installs Helm, configures kubeconfig, and performs an atomic helm upgrade --install deployment.
+
+inputs:
+  release-name:
+    description: Helm release name
+    required: true
+  chart:
+    description: Path to local Helm chart or repository/chart reference
+    required: true
+  namespace:
+    description: Target Kubernetes namespace
+    required: false
+    default: default
+  kubeconfig-base64:
+    description: Base64-encoded kubeconfig contents
+    required: true
+  values-file:
+    description: Optional path to a values YAML file
+    required: false
+    default: ""
+  set-values:
+    description: Optional comma-separated key=value pairs passed to --set
+    required: false
+    default: ""
+  helm-version:
+    description: Helm version to install
+    required: false
+    default: latest
+  timeout:
+    description: Helm operation timeout
+    required: false
+    default: 5m0s
+  atomic:
+    description: Roll back automatically on failed upgrade
+    required: false
+    default: "true"
+  dry-run:
+    description: Run helm upgrade with --dry-run
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Helm
+      uses: azure/setup-helm@v4
+      with:
+        version: ${{ inputs.helm-version }}
+
+    - name: Deploy with Helm
+      shell: bash
+      env:
+        KUBECONFIG_B64: ${{ inputs.kubeconfig-base64 }}
+      run: |
+        kubeconfig_path="$(mktemp)"
+        trap 'rm -f "$kubeconfig_path"' EXIT
+        echo "$KUBECONFIG_B64" | base64 -d > "$kubeconfig_path"
+        chmod 600 "$kubeconfig_path"
+        export KUBECONFIG="$kubeconfig_path"
+
+        args=(
+          upgrade --install "${{ inputs.release-name }}" "${{ inputs.chart }}"
+          --namespace "${{ inputs.namespace }}"
+          --create-namespace
+          --wait
+          --timeout "${{ inputs.timeout }}"
+        )
+
+        if [ "${{ inputs.atomic }}" = "true" ]; then
+          args+=(--atomic)
+        fi
+        if [ -n "${{ inputs.values-file }}" ]; then
+          args+=(-f "${{ inputs.values-file }}")
+        fi
+        if [ -n "${{ inputs.set-values }}" ]; then
+          args+=(--set "${{ inputs.set-values }}")
+        fi
+        if [ "${{ inputs.dry-run }}" = "true" ]; then
+          args+=(--dry-run)
+        fi
+
+        helm "${args[@]}"

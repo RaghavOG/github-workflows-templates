@@ -1,0 +1,64 @@
+name: Setup Node.js, pnpm & Turborepo Cache
+description: Sets up pnpm, Node.js with dependency caching, optional Turborepo cache, and installs workspace dependencies.
+
+inputs:
+  node-version:
+    description: Node.js version to install
+    required: false
+    default: "22"
+  pnpm-version:
+    description: pnpm version (leave empty to read packageManager from package.json)
+    required: false
+    default: ""
+  working-directory:
+    description: Working directory containing package.json and pnpm-lock.yaml
+    required: false
+    default: "."
+  cache-turbo:
+    description: Whether to restore/save the .turbo cache
+    required: false
+    default: "true"
+  install:
+    description: Whether to run pnpm install
+    required: false
+    default: "true"
+  frozen-lockfile:
+    description: Whether to pass --frozen-lockfile to pnpm install
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        version: ${{ inputs.pnpm-version != '' && inputs.pnpm-version || null }}
+        run_install: false
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: pnpm
+        cache-dependency-path: ${{ inputs.working-directory }}/pnpm-lock.yaml
+
+    - name: Cache Turborepo
+      if: inputs.cache-turbo == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ${{ inputs.working-directory }}/.turbo
+        key: ${{ runner.os }}-turbo-${{ github.sha }}
+        restore-keys: |
+          ${{ runner.os }}-turbo-
+
+    - name: Install dependencies
+      if: inputs.install == 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        if [ "${{ inputs.frozen-lockfile }}" = "true" ]; then
+          pnpm install --frozen-lockfile
+        else
+          pnpm install
+        fi

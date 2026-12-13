@@ -1,0 +1,143 @@
+name: Multi-Arch Docker Build & Push
+description: Builds and pushes multi-architecture Docker images to GHCR and optionally Docker Hub with GHA and registry build caching.
+
+inputs:
+  image-name:
+    description: Image name without registry or owner (e.g. pulsefy-api)
+    required: true
+  dockerfile:
+    description: Path to Dockerfile
+    required: false
+    default: Dockerfile
+  context:
+    description: Docker build context path
+    required: false
+    default: .
+  platforms:
+    description: Target platforms for buildx
+    required: false
+    default: linux/amd64,linux/arm64
+  push:
+    description: Whether to push the built image
+    required: false
+    default: "true"
+  provenance:
+    description: Whether to generate SLSA provenance attestation
+    required: false
+    default: "false"
+  cache-scope:
+    description: Scope key for GitHub Actions buildx cache
+    required: false
+    default: default
+  ghcr-enabled:
+    description: Whether to log in and push to ghcr.io
+    required: false
+    default: "true"
+  github-token:
+    description: Token for GHCR authentication
+    required: false
+    default: ${{ github.token }}
+  dockerhub-username:
+    description: Optional Docker Hub username
+    required: false
+    default: ""
+  dockerhub-token:
+    description: Optional Docker Hub access token
+    required: false
+    default: ""
+  build-args:
+    description: Newline-separated Docker build-args
+    required: false
+    default: ""
+  target:
+    description: Optional multi-stage Dockerfile target
+    required: false
+    default: ""
+
+outputs:
+  tags:
+    description: Generated Docker image tags
+    value: ${{ steps.meta.outputs.tags }}
+  digest:
+    description: Image manifest digest
+    value: ${{ steps.build.outputs.digest }}
+  ghcr-image:
+    description: Lowercase GHCR image path
+    value: ghcr.io/${{ steps.repo.outputs.owner }}/${{ inputs.image-name }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up QEMU
+      uses: docker/setup-qemu-action@v3
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Log in to GitHub Container Registry (GHCR)
+      if: inputs.ghcr-enabled == 'true' && inputs.push == 'true'
+      uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ inputs.github-token }}
+
+    - name: Log in to Docker Hub (Conditional)
+      if: inputs.push == 'true' && inputs.dockerhub-token != '' && inputs.dockerhub-username != ''
+      uses: docker/login-action@v3
+      with:
+        username: ${{ inputs.dockerhub-username }}
+        password: ${{ inputs.dockerhub-token }}
+
+    - name: Sanitize repository owner
+      id: repo
+      shell: bash
+      run: |
+        owner=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+        echo "owner=${owner}" >> "$GITHUB_OUTPUT"
+
+    - name: Build target image list
+      id: targets
+      shell: bash
+      run: |
+        {
+          echo "images<<EOF"
+          if [ "${{ inputs.ghcr-enabled }}" = "true" ]; then
+            echo "ghcr.io/${{ steps.repo.outputs.owner }}/${{ inputs.image-name }}"
+          fi
+          if [ -n "${{ inputs.dockerhub-username }}" ] && [ -n "${{ inputs.dockerhub-token }}" ]; then
+            echo "${{ inputs.dockerhub-username }}/${{ inputs.image-name }}"
+          fi
+          echo "EOF"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Extract Docker metadata
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ steps.targets.outputs.images }}
+        tags: |
+          type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+          type=semver,pattern={{version}}
+          type=semver,pattern={{major}}.{{minor}}
+          type=sha,format=short
+
+    - name: Build and push Docker image
+      id: build
+      uses: docker/build-push-action@v6
+      with:
+        context: ${{ inputs.context }}
+        file: ${{ inputs.dockerfile }}
+        platforms: ${{ inputs.platforms }}
+        push: ${{ inputs.push }}
+        provenance: ${{ inputs.provenance }}
+        target: ${{ inputs.target }}
+        build-args: ${{ inputs.build-args }}
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: |
+          type=gha,scope=${{ inputs.cache-scope }}
+          type=registry,ref=ghcr.io/${{ steps.repo.outputs.owner }}/${{ inputs.image-name }}:buildcache
+        cache-to: |
+          type=gha,mode=max,scope=${{ inputs.cache-scope }}
+          type=registry,ref=ghcr.io/${{ steps.repo.outputs.owner }}/${{ inputs.image-name }}:buildcache,mode=max

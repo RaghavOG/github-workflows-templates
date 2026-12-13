@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: RaghavOG/github-workflows-templates/.github/workflows/ci-node-turbo.yml@main
+    with:
+      node-version: "22"
+      with-services: true
+      postgres-user: pulsefy
+      postgres-password: pulsefy
+      postgres-db: pulsefy
+      database-url: postgresql://pulsefy:pulsefy@localhost:5432/pulsefy?schema=public
+      redis-url: redis://localhost:6379
+      env-check-command: pnpm check-env
+      db-generate-command: pnpm db:generate
+      build-command: pnpm turbo build
+      lint-command: pnpm turbo lint
+      lint-continue-on-error: true
+      typecheck-command: pnpm turbo check-types
+      db-migrate-command: pnpm db:deploy
+      test-command: pnpm test

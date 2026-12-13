@@ -1,0 +1,107 @@
+name: Reusable Multi-Arch Docker Publish
+
+on:
+  workflow_call:
+    inputs:
+      services:
+        description: JSON array of service names to build (e.g. '["api","worker","web"]')
+        required: false
+        type: string
+        default: '["app"]'
+      image-prefix:
+        description: Prefix for image names (e.g. "pulsefy" -> pulsefy-api). Leave empty to use service name directly.
+        required: false
+        type: string
+        default: ""
+      dockerfile-pattern:
+        description: Dockerfile path template; "{service}" is replaced with matrix.service
+        required: false
+        type: string
+        default: apps/{service}/Dockerfile
+      context:
+        description: Docker build context directory
+        required: false
+        type: string
+        default: .
+      platforms:
+        description: Target buildx platforms
+        required: false
+        type: string
+        default: linux/amd64,linux/arm64
+      push:
+        description: Push built images to registries
+        required: false
+        type: boolean
+        default: true
+      provenance:
+        description: Attach SLSA provenance attestation
+        required: false
+        type: boolean
+        default: false
+      ghcr-enabled:
+        description: Publish to GitHub Container Registry (ghcr.io)
+        required: false
+        type: boolean
+        default: true
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+    secrets:
+      DOCKERHUB_USERNAME:
+        description: Optional Docker Hub username
+        required: false
+      DOCKERHUB_TOKEN:
+        description: Optional Docker Hub access token
+        required: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    name: Build & Push ${{ matrix.service }}
+    runs-on: ${{ inputs.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJson(inputs.services) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve image name and Dockerfile path
+        id: resolve
+        shell: bash
+        run: |
+          service="${{ matrix.service }}"
+          prefix="${{ inputs.image-prefix }}"
+          pattern="${{ inputs.dockerfile-pattern }}"
+          dockerfile="${pattern//\{service\}/$service}"
+
+          if [ -n "$prefix" ]; then
+            image_name="${prefix}-${service}"
+          else
+            image_name="${service}"
+          fi
+
+          echo "dockerfile=${dockerfile}" >> "$GITHUB_OUTPUT"
+          echo "image_name=${image_name}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push multi-arch Docker image
+        uses: RaghavOG/github-workflows-templates/actions/docker-build-push@main
+        with:
+          image-name: ${{ steps.resolve.outputs.image_name }}
+          dockerfile: ${{ steps.resolve.outputs.dockerfile }}
+          context: ${{ inputs.context }}
+          platforms: ${{ inputs.platforms }}
+          push: ${{ inputs.push }}
+          provenance: ${{ inputs.provenance }}
+          cache-scope: ${{ matrix.service }}
+          ghcr-enabled: ${{ inputs.ghcr-enabled }}
+          github-token: ${{ github.token }}
+          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}

@@ -1,0 +1,43 @@
+name: Reusable Sync Repository Labels
+
+on:
+  workflow_call:
+    inputs:
+      yaml-file:
+        description: Path to label definitions YAML file
+        required: false
+        type: string
+        default: .github/labels.yml
+      dry-run:
+        description: Preview label changes without applying them
+        required: false
+        type: boolean
+        default: false
+      skip-delete:
+        description: Keep existing labels not present in yaml-file
+        required: false
+        type: boolean
+        default: false
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  sync:
+    name: Sync Labels
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync repository labels
+        uses: crazy-max/ghaction-github-labeler@v5
+        with:
+          yaml-file: ${{ inputs.yaml-file }}
+          dry-run: ${{ inputs.dry-run }}
+          skip-delete: ${{ inputs.skip-delete }}

@@ -1,0 +1,211 @@
+name: Reusable Node.js & Turborepo CI
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+      timeout-minutes:
+        description: Job timeout in minutes
+        required: false
+        type: number
+        default: 20
+      node-version:
+        description: Node.js version
+        required: false
+        type: string
+        default: "22"
+      working-directory:
+        description: Workspace root directory
+        required: false
+        type: string
+        default: "."
+      with-services:
+        description: Start ephemeral Postgres and Redis service containers for integration tests
+        required: false
+        type: boolean
+        default: false
+      postgres-image:
+        description: Postgres Docker image when with-services is true
+        required: false
+        type: string
+        default: postgres:16
+      postgres-user:
+        description: Postgres user
+        required: false
+        type: string
+        default: app
+      postgres-password:
+        description: Postgres password
+        required: false
+        type: string
+        default: app
+      postgres-db:
+        description: Postgres database name
+        required: false
+        type: string
+        default: app
+      redis-image:
+        description: Redis Docker image when with-services is true
+        required: false
+        type: string
+        default: redis:7
+      database-url:
+        description: DATABASE_URL exported when with-services is true
+        required: false
+        type: string
+        default: postgresql://app:app@localhost:5432/app?schema=public
+      redis-url:
+        description: REDIS_URL exported when with-services is true
+        required: false
+        type: string
+        default: redis://localhost:6379
+      cache-turbo:
+        description: Enable Turborepo .turbo cache
+        required: false
+        type: boolean
+        default: true
+      run-audit:
+        description: Run pnpm dependency vulnerability audit
+        required: false
+        type: boolean
+        default: true
+      audit-level:
+        description: Minimum audit severity level
+        required: false
+        type: string
+        default: high
+      fail-on-audit:
+        description: Fail job if audit reports vulnerabilities
+        required: false
+        type: boolean
+        default: false
+      env-check-command:
+        description: Optional command to validate .env.example files
+        required: false
+        type: string
+        default: ""
+      db-generate-command:
+        description: Optional prebuild codegen command (e.g. pnpm db:generate)
+        required: false
+        type: string
+        default: ""
+      build-command:
+        description: Build command
+        required: false
+        type: string
+        default: pnpm turbo build
+      lint-command:
+        description: Lint command (empty to skip)
+        required: false
+        type: string
+        default: pnpm turbo lint
+      lint-continue-on-error:
+        description: Allow lint failures without failing CI
+        required: false
+        type: boolean
+        default: false
+      typecheck-command:
+        description: Typecheck command (empty to skip)
+        required: false
+        type: string
+        default: pnpm turbo check-types
+      db-migrate-command:
+        description: Optional database migration command before tests
+        required: false
+        type: string
+        default: ""
+      test-command:
+        description: Test command (empty to skip)
+        required: false
+        type: string
+        default: pnpm test
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Build, Lint & Test
+    if: ${{ !inputs.with-services }}
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Node & Turborepo CI pipeline
+        uses: RaghavOG/github-workflows-templates/actions/node-turbo-pipeline@main
+        with:
+          node-version: ${{ inputs.node-version }}
+          working-directory: ${{ inputs.working-directory }}
+          cache-turbo: ${{ inputs.cache-turbo }}
+          run-audit: ${{ inputs.run-audit }}
+          audit-level: ${{ inputs.audit-level }}
+          fail-on-audit: ${{ inputs.fail-on-audit }}
+          env-check-command: ${{ inputs.env-check-command }}
+          db-generate-command: ${{ inputs.db-generate-command }}
+          build-command: ${{ inputs.build-command }}
+          lint-command: ${{ inputs.lint-command }}
+          lint-continue-on-error: ${{ inputs.lint-continue-on-error }}
+          typecheck-command: ${{ inputs.typecheck-command }}
+          db-migrate-command: ${{ inputs.db-migrate-command }}
+          test-command: ${{ inputs.test-command }}
+
+  ci-with-services:
+    name: Build, Lint & Test (with Postgres & Redis)
+    if: ${{ inputs.with-services }}
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+
+    services:
+      postgres:
+        image: ${{ inputs.postgres-image }}
+        env:
+          POSTGRES_USER: ${{ inputs.postgres-user }}
+          POSTGRES_PASSWORD: ${{ inputs.postgres-password }}
+          POSTGRES_DB: ${{ inputs.postgres-db }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: ${{ inputs.redis-image }}
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: ${{ inputs.database-url }}
+      REDIS_URL: ${{ inputs.redis-url }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Node & Turborepo CI pipeline
+        uses: RaghavOG/github-workflows-templates/actions/node-turbo-pipeline@main
+        with:
+          node-version: ${{ inputs.node-version }}
+          working-directory: ${{ inputs.working-directory }}
+          cache-turbo: ${{ inputs.cache-turbo }}
+          run-audit: ${{ inputs.run-audit }}
+          audit-level: ${{ inputs.audit-level }}
+          fail-on-audit: ${{ inputs.fail-on-audit }}
+          env-check-command: ${{ inputs.env-check-command }}
+          db-generate-command: ${{ inputs.db-generate-command }}
+          build-command: ${{ inputs.build-command }}
+          lint-command: ${{ inputs.lint-command }}
+          lint-continue-on-error: ${{ inputs.lint-continue-on-error }}
+          typecheck-command: ${{ inputs.typecheck-command }}
+          db-migrate-command: ${{ inputs.db-migrate-command }}
+          test-command: ${{ inputs.test-command }}

@@ -1,0 +1,13 @@
+{
+  "name": "Node.js & Turborepo CI",
+  "description": "Standard CI pipeline with pnpm, Turborepo caching, audit, lint, typecheck, build, and tests (with optional Postgres & Redis).",
+  "iconName": "nodejs",
+  "categories": [
+    "JavaScript",
+    "TypeScript"
+  ],
+  "filePatterns": [
+    "package.json$",
+    "pnpm-lock.yaml$"
+  ]
+}

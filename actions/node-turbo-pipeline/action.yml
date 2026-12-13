@@ -1,0 +1,129 @@
+name: Node & Turborepo CI Pipeline
+description: Runs the standardized Node.js / pnpm / Turborepo CI sequence (setup, env check, audit, codegen, build, lint, typecheck, db migrate, test).
+
+inputs:
+  node-version:
+    description: Node.js version
+    required: false
+    default: "22"
+  working-directory:
+    description: Working directory
+    required: false
+    default: "."
+  cache-turbo:
+    description: Enable .turbo caching
+    required: false
+    default: "true"
+  run-audit:
+    description: Run pnpm dependency audit
+    required: false
+    default: "true"
+  audit-level:
+    description: Audit severity level
+    required: false
+    default: high
+  fail-on-audit:
+    description: Fail build if audit finds vulnerabilities
+    required: false
+    default: "false"
+  env-check-command:
+    description: Command to validate .env.example files (empty to skip)
+    required: false
+    default: ""
+  db-generate-command:
+    description: Prebuild codegen command such as Prisma generate (empty to skip)
+    required: false
+    default: ""
+  build-command:
+    description: Build command
+    required: false
+    default: pnpm turbo build
+  lint-command:
+    description: Lint command (empty to skip)
+    required: false
+    default: pnpm turbo lint
+  lint-continue-on-error:
+    description: Allow lint failures without blocking CI
+    required: false
+    default: "false"
+  typecheck-command:
+    description: Typecheck command (empty to skip)
+    required: false
+    default: pnpm turbo check-types
+  db-migrate-command:
+    description: Database migration/deploy command before tests (empty to skip)
+    required: false
+    default: ""
+  test-command:
+    description: Test command (empty to skip)
+    required: false
+    default: pnpm test
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node.js, pnpm & Turborepo
+      uses: RaghavOG/github-workflows-templates/actions/setup-pnpm-node@main
+      with:
+        node-version: ${{ inputs.node-version }}
+        working-directory: ${{ inputs.working-directory }}
+        cache-turbo: ${{ inputs.cache-turbo }}
+
+    - name: Validate environment templates
+      if: inputs.env-check-command != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.env-check-command }}
+
+    - name: Security audit
+      if: inputs.run-audit == 'true'
+      uses: RaghavOG/github-workflows-templates/actions/security-scan@main
+      with:
+        package-manager: pnpm
+        audit-level: ${{ inputs.audit-level }}
+        fail-on-audit: ${{ inputs.fail-on-audit }}
+        working-directory: ${{ inputs.working-directory }}
+
+    # Explicit prebuild step rather than relying on Turbo's cached "build" task:
+    # generated clients (e.g. Prisma) write into node_modules, which Turbo's
+    # build-output cache does not track across fresh CI installs.
+    - name: Generate database client / codegen
+      if: inputs.db-generate-command != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.db-generate-command }}
+
+    - name: Build
+      if: inputs.build-command != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.build-command }}
+
+    - name: Lint
+      if: inputs.lint-command != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        if [ "${{ inputs.lint-continue-on-error }}" = "true" ]; then
+          ${{ inputs.lint-command }} || echo "::warning::Lint reported issues (non-blocking)"
+        else
+          ${{ inputs.lint-command }}
+        fi
+
+    - name: Typecheck
+      if: inputs.typecheck-command != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.typecheck-command }}
+
+    - name: Apply database migrations
+      if: inputs.db-migrate-command != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.db-migrate-command }}
+
+    - name: Run tests
+      if: inputs.test-command != ''
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: ${{ inputs.test-command }}

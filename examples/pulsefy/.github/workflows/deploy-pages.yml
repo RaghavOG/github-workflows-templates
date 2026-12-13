@@ -1,0 +1,28 @@
+name: Deploy Documentation to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/docs/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    uses: RaghavOG/github-workflows-templates/.github/workflows/deploy-pages.yml@main
+    with:
+      node-version: "22"
+      prebuild-command: pnpm db:generate
+      build-command: pnpm --filter docs build
+      output-path: apps/docs/out
+      base-path: /Pulsefy

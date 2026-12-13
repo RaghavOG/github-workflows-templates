@@ -1,0 +1,11 @@
+{
+  "name": "Deploy Docs to GitHub Pages",
+  "description": "Build a static documentation site and deploy it to GitHub Pages.",
+  "iconName": "octicon globe",
+  "categories": [
+    "Deployment"
+  ],
+  "filePatterns": [
+    "apps/docs/"
+  ]
+}

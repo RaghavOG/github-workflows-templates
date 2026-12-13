@@ -1,0 +1,100 @@
+name: Reusable Deploy to GitHub Pages
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: Node.js version
+        required: false
+        type: string
+        default: "22"
+      working-directory:
+        description: Workspace root directory
+        required: false
+        type: string
+        default: "."
+      prebuild-command:
+        description: Optional prebuild command (e.g. pnpm db:generate)
+        required: false
+        type: string
+        default: ""
+      build-command:
+        description: Static site build command
+        required: false
+        type: string
+        default: pnpm --filter docs build
+      output-path:
+        description: Directory containing generated static assets
+        required: false
+        type: string
+        default: apps/docs/out
+      base-path:
+        description: Optional BASE_PATH environment variable (e.g. /Pulsefy)
+        required: false
+        type: string
+        default: ""
+      static-export:
+        description: Value for STATIC_EXPORT environment variable
+        required: false
+        type: string
+        default: "true"
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    name: Build Static Site
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js & pnpm
+        uses: RaghavOG/github-workflows-templates/actions/setup-pnpm-node@main
+        with:
+          node-version: ${{ inputs.node-version }}
+          working-directory: ${{ inputs.working-directory }}
+          cache-turbo: "false"
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Build static export
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          STATIC_EXPORT: ${{ inputs.static-export }}
+          BASE_PATH: ${{ inputs.base-path }}
+        run: |
+          if [ -n "${{ inputs.prebuild-command }}" ]; then
+            ${{ inputs.prebuild-command }}
+          fi
+          ${{ inputs.build-command }}
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ inputs.output-path }}
+
+  deploy:
+    name: Deploy to GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ${{ inputs.runs-on }}
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

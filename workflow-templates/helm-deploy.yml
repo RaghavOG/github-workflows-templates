@@ -1,0 +1,27 @@
+name: Helm Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target deployment environment
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    uses: RaghavOG/github-workflows-templates/.github/workflows/helm-deploy.yml@main
+    with:
+      release-name: my-service
+      chart: ./charts/my-service
+      namespace: my-service-${{ inputs.environment }}
+      environment: ${{ inputs.environment }}
+      values-file: ./charts/my-service/values-${{ inputs.environment }}.yaml
+    secrets:
+      KUBECONFIG_BASE64: ${{ secrets.KUBECONFIG_BASE64 }}

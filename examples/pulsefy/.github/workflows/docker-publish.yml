@@ -1,0 +1,20 @@
+name: Multi-Arch Docker Publish (GHCR & Docker Hub)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-push:
+    uses: RaghavOG/github-workflows-templates/.github/workflows/docker-publish.yml@main
+    with:
+      services: '["api","worker","web","status"]'
+      image-prefix: pulsefy
+      dockerfile-pattern: apps/{service}/Dockerfile
+    secrets: inherit

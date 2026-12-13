@@ -1,0 +1,12 @@
+{
+  "name": "Multi-Arch Docker Publish",
+  "description": "Build and push linux/amd64 and linux/arm64 Docker images to GHCR (and optionally Docker Hub) with buildx caching.",
+  "iconName": "docker",
+  "categories": [
+    "Docker",
+    "Deployment"
+  ],
+  "filePatterns": [
+    "Dockerfile$"
+  ]
+}

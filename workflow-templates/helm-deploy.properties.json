@@ -1,0 +1,11 @@
+{
+  "name": "Helm Kubernetes Deploy",
+  "description": "Deploy a service Helm chart atomically to a Kubernetes cluster.",
+  "iconName": "helm",
+  "categories": [
+    "Deployment"
+  ],
+  "filePatterns": [
+    "Chart\\.yaml$"
+  ]
+}

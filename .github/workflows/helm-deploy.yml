@@ -1,0 +1,88 @@
+name: Reusable Helm Deploy
+
+on:
+  workflow_call:
+    inputs:
+      release-name:
+        description: Helm release name
+        required: true
+        type: string
+      chart:
+        description: Path or chart reference
+        required: true
+        type: string
+      namespace:
+        description: Target Kubernetes namespace
+        required: false
+        type: string
+        default: default
+      environment:
+        description: GitHub deployment environment name (e.g. staging, production)
+        required: false
+        type: string
+        default: ""
+      values-file:
+        description: Optional path to Helm values file
+        required: false
+        type: string
+        default: ""
+      set-values:
+        description: Optional comma-separated key=value pairs passed to --set
+        required: false
+        type: string
+        default: ""
+      dry-run:
+        description: Run helm upgrade with --dry-run
+        required: false
+        type: boolean
+        default: false
+      runs-on:
+        description: Runner label
+        required: false
+        type: string
+        default: ubuntu-latest
+    secrets:
+      KUBECONFIG_BASE64:
+        description: Base64-encoded kubeconfig for target cluster
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.release-name }}
+    if: ${{ inputs.environment == '' }}
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy Helm chart
+        uses: RaghavOG/github-workflows-templates/actions/helm-deploy@main
+        with:
+          release-name: ${{ inputs.release-name }}
+          chart: ${{ inputs.chart }}
+          namespace: ${{ inputs.namespace }}
+          kubeconfig-base64: ${{ secrets.KUBECONFIG_BASE64 }}
+          values-file: ${{ inputs.values-file }}
+          set-values: ${{ inputs.set-values }}
+          dry-run: ${{ inputs.dry-run }}
+
+  deploy-environment:
+    name: Deploy ${{ inputs.release-name }} (${{ inputs.environment }})
+    if: ${{ inputs.environment != '' }}
+    runs-on: ${{ inputs.runs-on }}
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy Helm chart
+        uses: RaghavOG/github-workflows-templates/actions/helm-deploy@main
+        with:
+          release-name: ${{ inputs.release-name }}
+          chart: ${{ inputs.chart }}
+          namespace: ${{ inputs.namespace }}
+          kubeconfig-base64: ${{ secrets.KUBECONFIG_BASE64 }}
+          values-file: ${{ inputs.values-file }}
+          set-values: ${{ inputs.set-values }}
+          dry-run: ${{ inputs.dry-run }}
