@@ -1,0 +1,153 @@
+name: Test CLI Across Terminals & OS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "bin/**"
+      - "tests/**"
+      - "repo-template/**"
+      - "package.json"
+      - ".github/workflows/test-cli.yml"
+  pull_request:
+    paths:
+      - "bin/**"
+      - "tests/**"
+      - "repo-template/**"
+      - "package.json"
+      - ".github/workflows/test-cli.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-cli-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-terminals:
+    name: ${{ matrix.os }} (${{ matrix.shell }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            shell: bash
+          - os: ubuntu-latest
+            shell: sh
+          - os: macos-latest
+            shell: zsh
+          - os: macos-latest
+            shell: bash
+          - os: windows-latest
+            shell: pwsh
+          - os: windows-latest
+            shell: powershell
+          - os: windows-latest
+            shell: cmd
+          - os: windows-latest
+            shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Run CLI test suite (bash)
+        if: ${{ matrix.shell == 'bash' }}
+        shell: bash
+        run: |
+          npm test
+          smoke="$RUNNER_TEMP/smoke-bash"
+          rm -rf "$smoke" && mkdir -p "$smoke"
+          printf '{"name":"smoke-app","scripts":{"lint":"eslint .","build":"tsc","test":"vitest"}}\n' > "$smoke/package.json"
+          touch "$smoke/pnpm-lock.yaml" "$smoke/turbo.json"
+          printf 'FROM node:22\n' > "$smoke/Dockerfile"
+          npx --yes . --yes --dir "$smoke"
+          test -f "$smoke/.github/workflows/ci.yml"
+          test -f "$smoke/.github/workflows/docker-publish.yml"
+          test -f "$smoke/.github/dependabot.yml"
+
+      - name: Run CLI test suite (sh)
+        if: ${{ matrix.shell == 'sh' }}
+        shell: sh
+        run: |
+          npm test
+          smoke="$RUNNER_TEMP/smoke-sh"
+          rm -rf "$smoke" && mkdir -p "$smoke"
+          printf '{"name":"smoke-app","scripts":{"lint":"eslint .","build":"tsc","test":"vitest"}}\n' > "$smoke/package.json"
+          touch "$smoke/pnpm-lock.yaml" "$smoke/turbo.json"
+          npx --yes . --yes --dir "$smoke"
+          test -f "$smoke/.github/workflows/ci.yml"
+          test -f "$smoke/.github/CODEOWNERS"
+
+      - name: Run CLI test suite (zsh)
+        if: ${{ matrix.shell == 'zsh' }}
+        shell: zsh
+        run: |
+          npm test
+          smoke="$RUNNER_TEMP/smoke-zsh"
+          rm -rf "$smoke" && mkdir -p "$smoke"
+          printf '[project]\nname = "py-smoke"\n' > "$smoke/pyproject.toml"
+          touch "$smoke/uv.lock"
+          npx --yes . --yes --dir "$smoke"
+          test -f "$smoke/.github/workflows/ci.yml"
+          test -f "$smoke/.github/dependabot.yml"
+
+      - name: Run CLI test suite (pwsh)
+        if: ${{ matrix.shell == 'pwsh' }}
+        shell: pwsh
+        run: |
+          npm test
+          $smoke = Join-Path $env:RUNNER_TEMP "smoke-pwsh"
+          if (Test-Path $smoke) { Remove-Item -Recurse -Force $smoke }
+          New-Item -ItemType Directory -Path $smoke | Out-Null
+          '{"name":"smoke-pwsh","scripts":{"lint":"eslint .","build":"tsc","test":"vitest"}}' | Set-Content (Join-Path $smoke "package.json") -Encoding utf8
+          "" | Set-Content (Join-Path $smoke "pnpm-lock.yaml") -Encoding utf8
+          "{}" | Set-Content (Join-Path $smoke "turbo.json") -Encoding utf8
+          npx --yes . --yes --dir $smoke
+          if (-not (Test-Path (Join-Path $smoke ".github/workflows/ci.yml"))) { throw "Missing ci.yml" }
+          if (-not (Test-Path (Join-Path $smoke ".github/dependabot.yml"))) { throw "Missing dependabot.yml" }
+
+      - name: Run CLI test suite (Windows PowerShell 5.1)
+        if: ${{ matrix.shell == 'powershell' }}
+        shell: powershell
+        run: |
+          npm test
+          $smoke = Join-Path $env:RUNNER_TEMP "smoke-powershell"
+          if (Test-Path $smoke) { Remove-Item -Recurse -Force $smoke }
+          New-Item -ItemType Directory -Path $smoke | Out-Null
+          # Intentionally write UTF-8 BOM via PowerShell 5.1 Set-Content
+          '{"name":"smoke-ps51","scripts":{"lint":"eslint .","build":"tsc","test":"vitest"}}' | Set-Content (Join-Path $smoke "package.json") -Encoding utf8
+          "" | Set-Content (Join-Path $smoke "package-lock.json") -Encoding utf8
+          npx --yes . --yes --dir $smoke
+          if (-not (Test-Path (Join-Path $smoke ".github/workflows/ci.yml"))) { throw "Missing ci.yml" }
+          if (-not (Test-Path (Join-Path $smoke ".github/CODEOWNERS"))) { throw "Missing CODEOWNERS" }
+
+      - name: Run CLI test suite (cmd)
+        if: ${{ matrix.shell == 'cmd' }}
+        shell: cmd
+        run: |
+          call npm test || exit /b 1
+          set "SMOKE=%RUNNER_TEMP%\smoke-cmd"
+          if exist "%SMOKE%" rmdir /s /q "%SMOKE%"
+          mkdir "%SMOKE%" || exit /b 1
+          echo module example.com/cmd-smoke> "%SMOKE%\go.mod"
+          call npx --yes . --yes --dir "%SMOKE%" || exit /b 1
+          if not exist "%SMOKE%\.github\workflows\ci.yml" exit /b 1
+          if not exist "%SMOKE%\.github\dependabot.yml" exit /b 1
+
+      - name: Validate generated YAML files (Unix runners)
+        if: ${{ runner.os != 'Windows' }}
+        shell: bash
+        run: |
+          ruby -ryaml -e '
+            files = Dir.glob(File.join(ENV["RUNNER_TEMP"], "smoke-*", ".github", "**", "*.yml"))
+            raise "No generated YAML files found" if files.empty?
+            files.each { |f| YAML.safe_load_file(f, permitted_classes: [], aliases: true) }
+            puts "Validated #{files.length} generated YAML files."
+          '
